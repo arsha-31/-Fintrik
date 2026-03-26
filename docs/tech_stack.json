@@ -1,0 +1,73 @@
+{
+    "project_name": "Fintrik",
+    "version": "1.0.0-hackathon",
+    "category": "Fintech / AI / Personal Finance",
+    "stack": {
+        "frontend": {
+            "mobile": {
+                "framework": "React Native (Expo)",
+                "language": "TypeScript",
+                "navigation": "Expo Router",
+                "ui_library": "NativeWind (Tailwind CSS)",
+                "charts": "Victory Native"
+            },
+            "web": {
+                "framework": "Next.js 14 (App Router)",
+                "styling": "Tailwind CSS",
+                "components": "Radix UI / Tremor",
+                "data_fetching": "TanStack Query (React Query)"
+            }
+        },
+        "backend": {
+            "provider": "Supabase",
+            "database": {
+                "engine": "PostgreSQL 15",
+                "features": [
+                    "RLS (Row Level Security)",
+                    "PostgREST",
+                    "Realtime Subscriptions"
+                ]
+            },
+            "serverless": {
+                "runtime": "Deno (Supabase Edge Functions)",
+                "language": "TypeScript"
+            },
+            "authentication": "Supabase Auth (JWT / OTP)",
+            "storage": "Supabase Storage (S3-Compatible)"
+        },
+        "ai_engine": {
+            "orchestration": "LangChain / CrewAI",
+            "models": [
+                {
+                    "name": "Gemini 3 Flash",
+                    "provider": "Google AI",
+                    "purpose": "High-velocity SMS/PDF parsing"
+                },
+                {
+                    "name": "Claude 3.5 Sonnet",
+                    "provider": "Anthropic",
+                    "purpose": "Financial reasoning & Wealth coaching"
+                },
+                {
+                    "name": "Llama 3.1 8B",
+                    "provider": "Groq",
+                    "purpose": "Low-latency Chat UI interactions"
+                }
+            ]
+        },
+        "infrastructure": {
+            "hosting": "Vercel (Web) / Expo Application Services (Mobile)",
+            "monitoring": "Sentry",
+            "analytics": "PostHog"
+        }
+    },
+    "android_specs": {
+        "min_sdk": 26,
+        "target_sdk": 34,
+        "permissions": [
+            "android.permission.RECEIVE_SMS",
+            "android.permission.READ_SMS",
+            "android.permission.INTERNET"
+        ]
+    }
+}

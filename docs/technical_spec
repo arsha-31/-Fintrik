@@ -1,0 +1,147 @@
+# Fintrik: Engineering Specifications
+
+This document provides the low-level technical requirements, API structures, and data handling protocols for Fintrik. It serves as a reference for implementation during development and hackathons.
+
+---
+
+## 1. Environment & Dependencies
+
+### Frontend (Mobile & Web)
+
+- **Framework**
+  - React Native (Expo SDK 50+)
+  - Next.js 14 (App Router)
+
+- **State Management**
+  - TanStack Query (React Query) → Server state
+  - Zustand → Local UI state
+
+- **Styling**
+  - Tailwind CSS
+  - NativeWind (for mobile)
+
+- **Charts**
+  - recharts (Web)
+  - victory-native (Mobile)
+
+---
+
+### Backend (Supabase)
+
+- **Database**
+  - PostgreSQL 15+
+
+- **Runtime**
+  - Deno (Supabase Edge Functions)
+
+- **Authentication**
+  - GoTrue (JWT-based)
+
+- **Storage**
+  - S3-compatible buckets (PDF statements)
+
+---
+
+## 2. API & Edge Function Definitions
+
+### POST `/functions/v1/process-transaction`
+
+#### Trigger
+- Android SMS Listener
+- Manual Entry
+
+#### Payload
+```json
+{
+  "raw_text": "Debited INR 500.00 from A/c XX1234 to Zomato UPI Ref 6345...",
+  "source": "SMS",
+  "device_id": "uuid-1234"
+}
+
+Logic
+Call Gemini 3 Flash with system prompt to extract structured JSON
+Validate JSON schema using Zod
+Match Account_Last_4 with accounts table → account_id
+Insert processed data into transactions table
+POST /functions/v1/analyze-statement
+Trigger
+PDF upload to Supabase Storage
+Logic
+Extract text using pdf-parse
+Chunk text if > 4K tokens
+Send chunks to LLM for processing
+Batch insert into PostgreSQL using UPSERT (avoid duplicates)
+3. Data Integrity & Constraints
+Currency Handling
+Rule
+Never use floating-point for currency
+Database Spec
+
+Use:
+
+NUMERIC(12, 2)
+Frontend Formatting
+
+Use:
+
+Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })
+Transaction Reconciliation (Core Fintrik Logic)
+Problem
+
+Prevent double-counting of internal transfers ("Ghost Spending")
+
+Logic
+If:
+Transaction A → Debit (Amount = X, Time = T)
+Transaction B → Credit (Amount = X, Time = T ± 2 minutes)
+Action
+is_internal_transfer = true
+Expense Calculation
+SELECT SUM(amount)
+FROM transactions
+WHERE is_internal_transfer = false
+AND amount < 0;
+4. LLM Prompt Engineering Specs
+Extraction Prompt (System)
+You are a financial data parser. Extract the following from the provided bank SMS:
+- Amount (number)
+- Currency (ISO)
+- Merchant (String)
+- Account_Last_4 (String)
+- Type (Credit/Debit)
+
+Return ONLY valid JSON. If unknown, return null.
+Coaching Prompt (System)
+Based on the user's spending of [X] in category [Y] against a budget of [Z],
+provide a one-sentence actionable nudge.
+
+Use a helpful, non-judgmental tone.
+5. Security Protocols
+JWT Validation
+
+Every Edge Function must verify:
+
+Authorization: Bearer <token>
+Rate Limiting
+Max:
+10 SMS parses / minute / user
+Sensitive Data Handling
+raw_text column is encrypted using:
+PostgreSQL pgcrypto (AES-256)
+6. Hardware / OS Requirements (Mobile)
+Android Requirements
+Minimum API Level:
+26 (Android 8.0+)
+Required Permissions
+android.permission.RECEIVE_SMS
+android.permission.READ_SMS
+android.permission.INTERNET
+7. Performance Benchmarks
+SMS to Database Latency
+< 3 seconds (including LLM processing)
+Dashboard Load Time
+< 1.5 seconds
+(Using indexes on user_id, created_at)
+PDF Processing Time
+< 10 seconds
+(For ~3-page bank statement)
